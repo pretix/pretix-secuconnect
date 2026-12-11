@@ -196,7 +196,6 @@ class WebhookView(SecuconnectOrderView, View):
                 ))
 
         transaction = self.pprov.client.fetch_payment_transaction_info(id)
-
         info = self.payment.info_data
         status_raw = transaction["details"]["status_simple"]
         if status_raw is None:

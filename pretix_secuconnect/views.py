@@ -16,7 +16,7 @@ from pretix.multidomain.urlreverse import build_absolute_uri, eventreverse
 from requests import RequestException
 
 from .api_client import PaymentStatusSimple, SecuconnectException
-
+from pretix.base.payment import PaymentException
 logger = logging.getLogger(__name__)
 
 
@@ -184,6 +184,17 @@ class WebhookView(SecuconnectOrderView, View):
         return HttpResponse("ok")
 
     def _handle_payment_transaction_update(self, id):
+        stx_id = self.payment.info_data["id"]
+        smart_transaction = self.pprov.client.fetch_smart_transaction(stx_id)
+        online_transactions = smart_transaction["transactions"]
+        if not any(t for t in online_transactions if t["id"] == id):
+            raise PaymentException(
+                "Webhook received for payment: {payment} with transaction {transaction}. But transaction is not part of {smart_transaction}".format(
+                    payment=self.payment.global_code,
+                    transaction=id,
+                    smart_transaction=stx_id,
+                ))
+
         transaction = self.pprov.client.fetch_payment_transaction_info(id)
 
         info = self.payment.info_data

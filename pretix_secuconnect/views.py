@@ -12,11 +12,12 @@ from django.views import View
 from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.csrf import csrf_exempt
 from pretix.base.models import Order, OrderPayment, Quota
+from pretix.base.payment import PaymentException
 from pretix.multidomain.urlreverse import build_absolute_uri, eventreverse
 from requests import RequestException
 
 from .api_client import PaymentStatusSimple, SecuconnectException
-from pretix.base.payment import PaymentException
+
 logger = logging.getLogger(__name__)
 
 
@@ -193,7 +194,8 @@ class WebhookView(SecuconnectOrderView, View):
                     payment=self.payment.global_code,
                     transaction=id,
                     smart_transaction=stx_id,
-                ))
+                )
+            )
 
         transaction = self.pprov.client.fetch_payment_transaction_info(id)
         info = self.payment.info_data

@@ -12,6 +12,7 @@ from django.views import View
 from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.csrf import csrf_exempt
 from pretix.base.models import Order, OrderPayment, Quota
+from pretix.base.payment import PaymentException
 from pretix.multidomain.urlreverse import build_absolute_uri, eventreverse
 from requests import RequestException
 
@@ -184,8 +185,19 @@ class WebhookView(SecuconnectOrderView, View):
         return HttpResponse("ok")
 
     def _handle_payment_transaction_update(self, id):
-        transaction = self.pprov.client.fetch_payment_transaction_info(id)
+        stx_id = self.payment.info_data["smart_transaction"]["id"]
+        smart_transaction = self.pprov.client.fetch_smart_transaction_info(stx_id)
+        online_transactions = smart_transaction["transactions"]
+        if not any(t for t in online_transactions if t["id"] == id):
+            raise PaymentException(
+                "Webhook received for payment: {payment} with transaction {transaction}. But transaction is not part of {smart_transaction}".format(
+                    payment=self.payment.global_code,
+                    transaction=id,
+                    smart_transaction=stx_id,
+                )
+            )
 
+        transaction = self.pprov.client.fetch_payment_transaction_info(id)
         info = self.payment.info_data
         status_raw = transaction["details"]["status_simple"]
         if status_raw is None:

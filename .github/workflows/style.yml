@@ -12,6 +12,9 @@ on:
       - 'pretix_secuconnect/locale/**'
       - 'pretix_secuconnect/static/**'
 
+permissions:
+  contents: read
+
 jobs:
   isort:
     name: isort

@@ -185,8 +185,8 @@ class WebhookView(SecuconnectOrderView, View):
         return HttpResponse("ok")
 
     def _handle_payment_transaction_update(self, id):
-        stx_id = self.payment.info_data["id"]
-        smart_transaction = self.pprov.client.fetch_smart_transaction(stx_id)
+        stx_id = self.payment.info_data["smart_transaction"]["id"]
+        smart_transaction = self.pprov.client.fetch_smart_transaction_info(stx_id)
         online_transactions = smart_transaction["transactions"]
         if not any(t for t in online_transactions if t["id"] == id):
             raise PaymentException(
